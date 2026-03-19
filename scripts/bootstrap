@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# Optional macOS local dev dependency bootstrap; skipped in CI by default
+if [ -f "Brewfile" ] && [ "$(uname -s)" = "Darwin" ] && [ "${SKIP_BREW:-}" != "1" ] && [ -t 0 ]; then
+  brew bundle check >/dev/null 2>&1 || {
+    echo -n "==> Install Homebrew dependencies? (y/N): "
+    read -r response
+    case "$response" in
+      [yY][eE][sS]|[yY])
+        brew bundle
+        ;;
+      *)
+        ;;
+    esac
+    echo
+  }
+fi
+
+echo "==> Installing Go dependencies…"
+
+go mod tidy -e
+
+echo "==> Installing tooling"
+GO111MODULE=on go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+GO111MODULE=on go install golang.org/x/vuln/cmd/govulncheck@latest

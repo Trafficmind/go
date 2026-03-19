@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "==> Running tests"
+# Exclude demo and generated DTO packages from coverage gate signal.
+pkgs=$(go list ./... | grep -v '/examples/client$' | grep -v '/types$')
+go test -race -covermode=atomic -coverprofile=coverage.out $pkgs "$@"
+
+echo "==> Checking coverage gate (>= 80%)"
+coverage=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+awk -v cov="$coverage" 'BEGIN { if (cov + 0 < 80) { printf "Coverage %.2f%% is below required 80%%\n", cov; exit 1 } }'
